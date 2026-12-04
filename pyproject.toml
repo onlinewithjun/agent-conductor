@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-conductor"
+version = "0.3.0"
+description = "Cross-vendor multi-agent orchestrator with persistent ACP, Codex App-Server, isolated worktree gates, and SQLite DAG workflows."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+keywords = ["agent-skills", "mcp", "multi-agent", "codex", "antigravity", "orchestrator", "ai-agents"]
+dependencies = [
+    "mcp>=2.0.0,<3.0.0",
+    "agent-client-protocol>=1.0.0,<2.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/onlinewithjun/agent-conductor"
+Repository = "https://github.com/onlinewithjun/agent-conductor"
+Issues = "https://github.com/onlinewithjun/agent-conductor/issues"
+
+[tool.setuptools]
+py-modules = []

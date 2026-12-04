@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "roles": {
+    "architecture": [
+      {"provider": "agy", "model": "gemini-4-carbon-high", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-astra", "effort": "high", "codex_profile": null},
+      {"provider": "agy", "model": "gemini-4-neon-xhigh", "effort": "xhigh", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/moonshot/kimi-k3.1-pro", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/dashscope/kimi-k3.1-pro", "effort": "high", "codex_profile": null}
+    ],
+    "ui_design": [
+      {"provider": "agy", "model": "claude-opus-5-5-high", "effort": "high", "codex_profile": null},
+      {"provider": "agy", "model": "claude-sonnet-5-5-high", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/zhipu/glm-5.4", "effort": "high", "codex_profile": null}
+    ],
+    "orchestrator": [
+      {"provider": "agy", "model": "gemini-4-neon-medium", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-sol", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/doubao-seed-2.1-pro", "effort": "medium", "codex_profile": null}
+    ],
+    "frontend_impl": [
+      {"provider": "codex", "model": "ccs-gateway/zhipu/glm-5.4", "effort": "medium", "codex_profile": null},
+      {"provider": "agy", "model": "claude-sonnet-5-5-medium", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/qwen4-max", "effort": "high", "codex_profile": null}
+    ],
+    "backend_impl": [
+      {"provider": "codex", "model": "ccs-gateway/qwen4-max", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/doubao-seed-2.1-pro", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/volcengine/deepseek-v4.1-flash", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/tencent/deepseek-v4.1-flash", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-sol", "effort": "medium", "codex_profile": null}
+    ],
+    "multilingual_repo": [
+      {"provider": "codex", "model": "ccs-gateway/hy4", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/dashscope/kimi-k3.1-pro", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/baidu/kimi-k3.1-pro", "effort": "high", "codex_profile": null},
+      {"provider": "agy", "model": "claude-opus-5-5-medium", "effort": "medium", "codex_profile": null}
+    ],
+    "algorithm": [
+      {"provider": "codex", "model": "gpt-6.2-astra", "effort": "xhigh", "codex_profile": null},
+      {"provider": "agy", "model": "gemini-4-neon-xhigh", "effort": "xhigh", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/baidu/kimi-k3.1-pro", "effort": "max", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/deepseek-v4-pro", "effort": "max", "codex_profile": null}
+    ],
+    "data_analytics": [
+      {"provider": "codex", "model": "ccs-gateway/zhipu/glm-5.4", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/deepseek-v4-pro", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-astra", "effort": "high", "codex_profile": null}
+    ],
+    "devops_ci": [
+      {"provider": "codex", "model": "ccs-gateway/volcengine/deepseek-v4.1-flash", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/tencent/deepseek-v4.1-flash", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/dashscope/deepseek-v4.1-flash", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/baidu/deepseek-v4.1-flash", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/hy4", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/volcengine/glm-5.3", "effort": "high", "codex_profile": null}
+    ],
+    "gui_vision": [
+      {"provider": "codex", "model": "gpt-6.1-terra", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-astra", "effort": "high", "codex_profile": null},
+      {"provider": "agy", "model": "claude-sonnet-5-5-medium", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/hy4", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/zhipu/glm-5.4", "effort": "medium", "codex_profile": null}
+    ],
+    "unit_test": [
+      {"provider": "codex", "model": "ccs-gateway/tencent/deepseek-v4.1-flash", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/volcengine/deepseek-v4.1-flash", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/dashscope/deepseek-v4.1-flash", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/MiniMax-M3.1-Flash", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-sol", "effort": "low", "codex_profile": null}
+    ],
+    "security_audit": [
+      {"provider": "agy", "model": "gemini-4-carbon-high", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-astra", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/zhipu/glm-5.3", "effort": "max", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/volcengine/glm-5.3", "effort": "max", "codex_profile": null}
+    ],
+    "code_review": [
+      {"provider": "codex", "model": "gpt-6.2-sol", "effort": "medium", "codex_profile": null},
+      {"provider": "agy", "model": "claude-opus-5-5-medium", "effort": "medium", "codex_profile": null},
+      {"provider": "agy", "model": "gemini-4-carbon-high", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/qwen4-max", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/moonshot/kimi-k3.1-pro", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/hy4", "effort": "high", "codex_profile": null}
+    ],
+    "long_context": [
+      {"provider": "codex", "model": "ccs-gateway/MiniMax-M3.1-Flash", "effort": "low", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/qwen3.8-flash", "effort": "low", "codex_profile": null},
+      {"provider": "codex", "model": "ccs-gateway/deepseek-v4-flash", "effort": "low", "codex_profile": null},
+      {"provider": "agy", "model": "gemini-4-hydrogen-low", "effort": "low", "codex_profile": null}
+    ]
+  }
+}

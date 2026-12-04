@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "roles": {
+    "architecture": [
+      {"provider": "agy", "model": "gemini-4-carbon-high", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-astra", "effort": "high", "codex_profile": null},
+      {"provider": "agy", "model": "gemini-4-neon-xhigh", "effort": "xhigh", "codex_profile": null},
+      {"provider": "agy", "model": "claude-opus-5-5-high", "effort": "high", "codex_profile": null}
+    ],
+    "ui_design": [
+      {"provider": "agy", "model": "claude-opus-5-5-high", "effort": "high", "codex_profile": null},
+      {"provider": "agy", "model": "claude-sonnet-5-5-high", "effort": "high", "codex_profile": null},
+      {"provider": "agy", "model": "gemini-4-neon-medium", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-sol", "effort": "medium", "codex_profile": null}
+    ],
+    "orchestrator": [
+      {"provider": "agy", "model": "gemini-4-neon-medium", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-sol", "effort": "medium", "codex_profile": null},
+      {"provider": "agy", "model": "claude-sonnet-5-5-medium", "effort": "medium", "codex_profile": null}
+    ],
+    "frontend_impl": [
+      {"provider": "agy", "model": "claude-sonnet-5-5-medium", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-sol", "effort": "medium", "codex_profile": null},
+      {"provider": "agy", "model": "gemini-4-neon-medium", "effort": "medium", "codex_profile": null}
+    ],
+    "backend_impl": [
+      {"provider": "codex", "model": "gpt-6.2-sol", "effort": "medium", "codex_profile": null},
+      {"provider": "agy", "model": "gemini-4-neon-medium", "effort": "medium", "codex_profile": null},
+      {"provider": "agy", "model": "claude-sonnet-5-5-medium", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-astra", "effort": "high", "codex_profile": null}
+    ],
+    "multilingual_repo": [
+      {"provider": "agy", "model": "claude-opus-5-5-medium", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-astra", "effort": "medium", "codex_profile": null},
+      {"provider": "agy", "model": "gemini-4-carbon-high", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-sol", "effort": "medium", "codex_profile": null}
+    ],
+    "algorithm": [
+      {"provider": "codex", "model": "gpt-6.2-astra", "effort": "xhigh", "codex_profile": null},
+      {"provider": "agy", "model": "gemini-4-neon-xhigh", "effort": "xhigh", "codex_profile": null},
+      {"provider": "agy", "model": "gemini-4-carbon-high", "effort": "high", "codex_profile": null},
+      {"provider": "agy", "model": "claude-opus-5-5-high", "effort": "high", "codex_profile": null}
+    ],
+    "data_analytics": [
+      {"provider": "codex", "model": "gpt-6.2-astra", "effort": "high", "codex_profile": null},
+      {"provider": "agy", "model": "gemini-4-neon-medium", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-sol", "effort": "medium", "codex_profile": null}
+    ],
+    "devops_ci": [
+      {"provider": "codex", "model": "gpt-6.2-sol", "effort": "medium", "codex_profile": null},
+      {"provider": "agy", "model": "claude-sonnet-5-5-high", "effort": "high", "codex_profile": null},
+      {"provider": "agy", "model": "gemini-4-carbon-high", "effort": "high", "codex_profile": null}
+    ],
+    "gui_vision": [
+      {"provider": "codex", "model": "gpt-6.1-terra", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-astra", "effort": "high", "codex_profile": null},
+      {"provider": "agy", "model": "claude-sonnet-5-5-medium", "effort": "medium", "codex_profile": null},
+      {"provider": "agy", "model": "gemini-4-neon-medium", "effort": "medium", "codex_profile": null}
+    ],
+    "unit_test": [
+      {"provider": "codex", "model": "gpt-6.2-sol", "effort": "low", "codex_profile": null},
+      {"provider": "agy", "model": "gemini-4-hydrogen-low", "effort": "low", "codex_profile": null},
+      {"provider": "agy", "model": "claude-sonnet-5-5-medium", "effort": "medium", "codex_profile": null}
+    ],
+    "security_audit": [
+      {"provider": "agy", "model": "gemini-4-carbon-high", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-astra", "effort": "high", "codex_profile": null},
+      {"provider": "agy", "model": "claude-opus-5-5-high", "effort": "high", "codex_profile": null}
+    ],
+    "code_review": [
+      {"provider": "codex", "model": "gpt-6.2-sol", "effort": "medium", "codex_profile": null},
+      {"provider": "agy", "model": "claude-opus-5-5-medium", "effort": "medium", "codex_profile": null},
+      {"provider": "agy", "model": "gemini-4-carbon-high", "effort": "high", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-astra", "effort": "high", "codex_profile": null}
+    ],
+    "long_context": [
+      {"provider": "agy", "model": "gemini-4-hydrogen-low", "effort": "low", "codex_profile": null},
+      {"provider": "agy", "model": "gemini-4-neon-medium", "effort": "medium", "codex_profile": null},
+      {"provider": "codex", "model": "gpt-6.2-sol", "effort": "low", "codex_profile": null}
+    ]
+  }
+}
