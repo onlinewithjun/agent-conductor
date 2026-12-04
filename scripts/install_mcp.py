@@ -302,8 +302,15 @@ def _agy_config_path(scope: str, project_root: Path | None, gemini_home: Path | 
     if scope == "project":
         root = (project_root or Path.cwd()).resolve()
         return root / ".agents" / "mcp_config.json"
-    base = gemini_home or (Path.home() / ".gemini" / "antigravity")
-    return base / "mcp_config.json"
+    if gemini_home is not None:
+        return gemini_home / "mcp_config.json"
+    config_dir = Path.home() / ".gemini" / "config"
+    antigravity_dir = Path.home() / ".gemini" / "antigravity"
+    if (config_dir / "mcp_config.json").is_file() or (
+        config_dir.is_dir() and not (antigravity_dir / "mcp_config.json").is_file()
+    ):
+        return config_dir / "mcp_config.json"
+    return antigravity_dir / "mcp_config.json"
 
 
 def _resolve_command_and_script(server: str, root: Path, *, dry_run: bool) -> tuple[str, str]:

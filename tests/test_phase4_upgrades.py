@@ -14,7 +14,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 from catalog import CallLedger, model_vendor
 from context_packer import extract_symbols, pack_repository
-from install_mcp import remove_codex_toml, run_doctor, run_install, run_uninstall, upsert_codex_toml
+from install_mcp import _agy_config_path, remove_codex_toml, run_doctor, run_install, run_uninstall, upsert_codex_toml
 from routing import CooldownTracker, RoleRouter, RouteCandidate, default_routes_path, load_routes
 from worktree import git, merge_patches_to_worktree, remove_worktree
 
@@ -156,6 +156,19 @@ class Phase4RoutesAndInstallerTests(unittest.TestCase):
         report = run_doctor()
         self.assertTrue(report["routes_valid"])
         self.assertIn("git", report["cli_tools"])
+
+    def test_agy_config_path_prefers_config_dir(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            legacy = home / ".gemini" / "antigravity"
+            modern = home / ".gemini" / "config"
+            legacy.mkdir(parents=True)
+            (legacy / "mcp_config.json").write_text("{}", encoding="utf-8")
+            with patch("install_mcp.Path.home", return_value=home):
+                self.assertEqual(_agy_config_path("global", None), legacy / "mcp_config.json")
+                modern.mkdir(parents=True)
+                (modern / "mcp_config.json").write_text("{}", encoding="utf-8")
+                self.assertEqual(_agy_config_path("global", None), modern / "mcp_config.json")
 
 
 class Phase4RepoMapAndMergeTests(unittest.TestCase):

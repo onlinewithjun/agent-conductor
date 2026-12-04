@@ -48,6 +48,6 @@ If you do not want to install third-party packages, pass `--server consult` to `
 - **Strict Read-Only Isolation**: Context-only consultations run in an isolated temp directory. Codex disables `shell_tool`, `web_search`, plugins, and hooks, rejecting any non-text tool events. Antigravity runs with a dedicated `--gemini-dir` denying file, command, URL, and MCP permissions and aborts if any tool event appears.
 - **Manual / Custom MCP Config**:
   - **Codex (`~/.codex/config.toml`)**: Register `[mcp_servers.agent_conductor]` (or `agent_conductor_consult`) with `command` pointing to `<skillRoot>/.venv/bin/python` (or `<skillRoot>\.venv\Scripts\python.exe`), `args = ["<skillRoot>/scripts/orchestrator_server.py"]`, and `tool_timeout_sec = 420`.
-  - **Antigravity (`~/.gemini/antigravity/mcp_config.json`)**: Register `mcpServers.agent-conductor` (or `agent-conductor-consult`) with `timeoutSeconds: 420`.
+  - **Antigravity (`~/.gemini/config/mcp_config.json`, or `~/.gemini/antigravity/mcp_config.json` on legacy installs)**: Register `mcpServers.agent-conductor` (or `agent-conductor-consult`) with `timeoutSeconds: 420`.
 
 References: [Antigravity Headless CLI](https://antigravity.google/docs/cli/headless/) · [Antigravity Permission Rules](https://antigravity.google/docs/permissions?tab=cli)
