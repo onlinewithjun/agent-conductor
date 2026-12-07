@@ -22,7 +22,7 @@ To customize routes with `cc-switch` model catalogs, your own Codex profiles, or
 | 4 | `frontend_impl` | `agy` / `claude-sonnet-5-5-medium` (`medium`) | `gpt-6.2-sol` → `gemini-4-neon-medium` | UI components, styling, client state |
 | 5 | `backend_impl` | `codex` / `gpt-6.2-sol` (`medium`) | `gemini-4-neon-medium` → `claude-sonnet-5-5-medium` → `gpt-6.2-astra` | Services, APIs, multi-file backend features |
 | 6 | `multilingual_repo` | `agy` / `claude-opus-5-5-medium` (`medium`) | `gpt-6.2-astra` → `gemini-4-carbon-high` → `gpt-6.2-sol` | Cross-language polyglot repository fixes |
-| 7 | `algorithm` | `codex` / `gpt-6.2-astra` (`xhigh`) | `gemini-4-neon-xhigh` → `gemini-4-carbon-high` → `claude-opus-5-5-high` | Complex algorithms, concurrency, math modeling |
+| 7 | `algorithm` | `codex` / `gpt-6.2-astra` (`xhigh`) | `gemini-4-neon-xhigh` → `gemini-4-carbon-high` → `claude-opus-5-5-high` | Complex algorithms, concurrency, math modeling (on-demand `ultra` supported) |
 | 8 | `data_analytics` | `codex` / `gpt-6.2-astra` (`high`) | `gemini-4-neon-medium` → `gpt-6.2-sol` | SQL tuning, data pipelines, analysis scripts |
 | 9 | `devops_ci` | `codex` / `gpt-6.2-sol` (`medium`) | `claude-sonnet-5-5-high` → `gemini-4-carbon-high` | Shell scripts, CI/CD, container & build debugging |
 | 10 | `gui_vision` | `codex` / `gpt-6.1-terra` (`medium`) | `gpt-6.2-astra` → `claude-sonnet-5-5-medium` → `gemini-4-neon-medium` | Desktop GUI automation & screenshot verification |
@@ -34,6 +34,7 @@ To customize routes with `cc-switch` model catalogs, your own Codex profiles, or
 ## 3. Effort Validation & Codex Profile Checks
 
 - **Catalog-driven effort filtering**: Before selecting a Codex candidate, `RoleRouter` checks the model's `supported_reasoning_levels` / `supported_efforts` from the local Codex catalog (if present) and skips candidates whose configured `effort` is unsupported.
+- **Direct Codex `ultra` effort & hidden fallback pools** *(verified 2026-12-07)*: OpenAI direct mainline models (`gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-terra`, `gpt-6.1-sol`, `gpt-6-astra`, `gpt-6-sol`) support up to `ultra` reasoning effort (`low`/`medium`/`high`/`xhigh`/`max`/`ultra`). Keep static defaults at `high`/`xhigh` and pass `ultra` explicitly only for extreme escalations. `gpt-reserve` is a hidden Codex fallback quota pool (replacing legacy `gpt-daybreak-*` / `gpt-5.5`) and should not be pinned as a static primary route.
 - **Profile availability**: Candidates specifying a `codex_profile` require `<CODEX_HOME>/<profile>.config.toml` to exist; otherwise they are skipped automatically so missing profiles never break failover chains.
 
 ## 4. Cooldown & Multi-Upstream Failover
