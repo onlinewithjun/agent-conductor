@@ -29,6 +29,7 @@ If the task begins with `[ROLE: DELEGATED_WORKER]` or `AGENT_ROLE=worker`, execu
   2. **Execution Tier**: Route implementation, unit tests, DevOps scripts, and long-context scans to fast, cost-effective Codex or Antigravity models — or attach additional OpenAI-compatible gateways via `cc-switch`, custom Codex profiles, and `~/.agent-conductor/routes.json`.
   3. **Cross-Vendor Blind Review**: Enforce vendor separation between author and reviewer (`run_verified_pipeline` automatically excludes the coder's vendor when selecting a reviewer) to prevent single-model blind spots.
 - Read-only subtasks may run in parallel; concurrent write tasks must use isolated Git worktrees (`--auto-worktree`). Write each handoff file in UTF-8 starting with `[ROLE: DELEGATED_WORKER]`. When using `.agent-handoff/`, add it to the local exclude file returned by `git rev-parse --path-format=absolute --git-path info/exclude`.
+- **Lead-session context hygiene**: Keep the coordinator context lean to reduce host stream/timeout failures—offload multi-step read-only codebase or remote environment exploration (especially when context exceeds ~120k–150k tokens) to read-only sub-agents/workers (host sub-agents, `dispatch_workspace` read-only, `delegate.py` without `--write`, or MCP `pack_context`) instead of chaining dozens of exploratory tool calls inline, and suggest `/compact` or a fresh session before starting a heavy implementation and build/verification phase in an already long conversation.
 
 ## Dispatch, Verification Gates & MCP Tools
 
