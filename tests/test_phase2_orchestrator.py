@@ -358,10 +358,53 @@ class CodexPoolTests(unittest.TestCase):
 
 @unittest.skipUnless(HAS_ACP and HAS_MCP, "mcp and agent-client-protocol packages required")
 class PoolRouterAndMcpServerTests(unittest.TestCase):
-    def test_verified_pipeline_cross_vendor_enforcement_repair_and_mcp_stdio(self):
-        from pool_router import WorkerPoolManager
+    def test_mcp_stdio_lists_explicit_tool_annotations(self):
         from mcp import ClientSession
         from mcp.client.stdio import StdioServerParameters, stdio_client
+
+        hint_names = ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint")
+        expected = {
+            "consult": (False, True, False, True),
+            "consult_antigravity": (False, True, False, True),
+            "route_consult": (False, True, False, True),
+            "dispatch_workspace": (False, True, False, True),
+            "run_verified_pipeline": (False, True, False, True),
+            "fork_parallel": (False, True, False, True),
+            "steer_turn": (False, True, False, True),
+            "pack_context": (True, False, True, True),
+            "merge_and_verify": (False, True, False, True),
+            "run_dag": (False, True, False, True),
+            "worktree_manage": (False, True, False, True),
+            "pool_status": (False, True, False, False),
+            "get_ledger": (True, False, True, False),
+        }
+
+        async def run_mcp_stdio():
+            params = StdioServerParameters(
+                command=sys.executable,
+                args=[str(SCRIPTS / "orchestrator_server.py")],
+            )
+            async with stdio_client(params) as (read, write):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    tools = (await session.list_tools()).tools
+                    self.assertCountEqual([tool.name for tool in tools], expected.keys())
+                    for tool in tools:
+                        with self.subTest(tool=tool.name):
+                            self.assertIsNotNone(tool.annotations)
+                            self.assertEqual(
+                                tool.annotations.model_dump(by_alias=True, exclude_unset=True),
+                                dict(zip(hint_names, expected[tool.name])),
+                            )
+                    status_res = await session.call_tool("pool_status", {"recycle": False})
+                    status_json = json.loads(status_res.content[0].text)
+                    self.assertIn("acp", status_json)
+                    self.assertIn("codex_app_server", status_json)
+
+        asyncio.run(run_mcp_stdio())
+
+    def test_verified_pipeline_cross_vendor_enforcement_repair(self):
+        from pool_router import WorkerPoolManager
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
@@ -454,7 +497,7 @@ class PoolRouterAndMcpServerTests(unittest.TestCase):
 
             asyncio.run(run_pipeline_scenario())
 
-            # Verify orchestrator_server rejects AGENT_ROLE=worker and handles real MCP stdio client
+            # Verify orchestrator_server rejects AGENT_ROLE=worker.
             blocked = subprocess.run(
                 [sys.executable, str(SCRIPTS / "orchestrator_server.py")],
                 capture_output=True,
@@ -463,41 +506,6 @@ class PoolRouterAndMcpServerTests(unittest.TestCase):
             )
             self.assertNotEqual(blocked.returncode, 0)
             self.assertIn(b"delegated workers cannot dispatch", blocked.stderr)
-
-            async def run_mcp_stdio():
-                params = StdioServerParameters(
-                    command=sys.executable,
-                    args=[str(SCRIPTS / "orchestrator_server.py")],
-                )
-                async with stdio_client(params) as (read, write):
-                    async with ClientSession(read, write) as session:
-                        await session.initialize()
-                        tools_res = await session.list_tools()
-                        names = {t.name for t in tools_res.tools}
-                        self.assertEqual(
-                            names,
-                            {
-                                "consult",
-                                "consult_antigravity",
-                                "route_consult",
-                                "dispatch_workspace",
-                                "run_verified_pipeline",
-                                "fork_parallel",
-                                "steer_turn",
-                                "pack_context",
-                                "merge_and_verify",
-                                "run_dag",
-                                "worktree_manage",
-                                "pool_status",
-                                "get_ledger",
-                            },
-                        )
-                        status_res = await session.call_tool("pool_status", {"recycle": False})
-                        status_json = json.loads(status_res.content[0].text)
-                        self.assertIn("acp", status_json)
-                        self.assertIn("codex_app_server", status_json)
-
-            asyncio.run(run_mcp_stdio())
 
     def test_auto_transport_fallback_on_boot_error_only(self):
         from pool_router import WorkerPoolManager

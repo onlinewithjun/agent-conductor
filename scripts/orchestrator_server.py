@@ -15,6 +15,7 @@ if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
 from mcp.server.mcpserver import Context, MCPServer
+from mcp.types import ToolAnnotations
 
 from context_packer import pack_repository
 from dag_engine import run_dag as execute_dag
@@ -123,7 +124,16 @@ def create_server(manager: WorkerPoolManager | None = None) -> MCPServer:
         lifespan=lifespan,
     )
 
-    @server.tool(description="Run a context-only Codex text consultation (supports multi-turn session_id reuse and codex_profile).")
+    # A failed interruption can retire the shared worker and stop concurrent turns.
+    @server.tool(
+        description="Run a context-only Codex text consultation (supports multi-turn session_id reuse and codex_profile).",
+        annotations=ToolAnnotations(
+            read_only_hint=False,
+            destructive_hint=True,
+            idempotent_hint=False,
+            open_world_hint=True,
+        ),
+    )
     async def consult(
         model: str,
         material: str,
@@ -152,7 +162,16 @@ def create_server(manager: WorkerPoolManager | None = None) -> MCPServer:
             on_progress=_make_progress_cb(ctx),
         )
 
-    @server.tool(description="Run a context-only Antigravity text consultation over the persistent ACP pool.")
+    # Retiring a shared ACP worker also removes its temporary policy directory.
+    @server.tool(
+        description="Run a context-only Antigravity text consultation over the persistent ACP pool.",
+        annotations=ToolAnnotations(
+            read_only_hint=False,
+            destructive_hint=True,
+            idempotent_hint=False,
+            open_world_hint=True,
+        ),
+    )
     async def consult_antigravity(
         model: str,
         material: str,
@@ -180,7 +199,16 @@ def create_server(manager: WorkerPoolManager | None = None) -> MCPServer:
             on_progress=_make_progress_cb(ctx),
         )
 
-    @server.tool(description="Dispatch a context-only consultation by SDLC role with automatic 429 cooldown failover.")
+    # Inherits both worker retirement paths and updates persistent cooldown state.
+    @server.tool(
+        description="Dispatch a context-only consultation by SDLC role with automatic 429 cooldown failover.",
+        annotations=ToolAnnotations(
+            read_only_hint=False,
+            destructive_hint=True,
+            idempotent_hint=False,
+            open_world_hint=True,
+        ),
+    )
     async def route_consult(
         role: str,
         material: str,
@@ -205,7 +233,15 @@ def create_server(manager: WorkerPoolManager | None = None) -> MCPServer:
         )
         return json.dumps(receipt, ensure_ascii=False)
 
-    @server.tool(description="Dispatch a workspace read/write task with optional routing_role, auto_worktree, verification gate, and session resume.")
+    @server.tool(
+        description="Dispatch a workspace read/write task with optional routing_role, auto_worktree, verification gate, and session resume.",
+        annotations=ToolAnnotations(
+            read_only_hint=False,
+            destructive_hint=True,
+            idempotent_hint=False,
+            open_world_hint=True,
+        ),
+    )
     async def dispatch_workspace(
         task: str,
         root: str,
@@ -260,7 +296,15 @@ def create_server(manager: WorkerPoolManager | None = None) -> MCPServer:
         )
         return json.dumps(receipt, ensure_ascii=False)
 
-    @server.tool(description="Execute an end-to-end Coder -> Cross-Vendor Reviewer pipeline (supports explicit models or coder_role/reviewer_role).")
+    @server.tool(
+        description="Execute an end-to-end Coder -> Cross-Vendor Reviewer pipeline (supports explicit models or coder_role/reviewer_role).",
+        annotations=ToolAnnotations(
+            read_only_hint=False,
+            destructive_hint=True,
+            idempotent_hint=False,
+            open_world_hint=True,
+        ),
+    )
     async def run_verified_pipeline(
         task: str,
         root: str,
@@ -317,7 +361,15 @@ def create_server(manager: WorkerPoolManager | None = None) -> MCPServer:
         )
         return json.dumps(receipt, ensure_ascii=False)
 
-    @server.tool(description="Fork a warm ACP or Codex session into N parallel branches sharing prefix context.")
+    @server.tool(
+        description="Fork a warm ACP or Codex session into N parallel branches sharing prefix context.",
+        annotations=ToolAnnotations(
+            read_only_hint=False,
+            destructive_hint=True,
+            idempotent_hint=False,
+            open_world_hint=True,
+        ),
+    )
     async def fork_parallel(
         provider: str,
         model: str,
@@ -350,7 +402,16 @@ def create_server(manager: WorkerPoolManager | None = None) -> MCPServer:
         )
         return json.dumps(receipt, ensure_ascii=False)
 
-    @server.tool(description="Inject a mid-turn steering instruction into an active Codex App-Server turn.")
+    # The active turn can be workspace-write; steering inherits its effects.
+    @server.tool(
+        description="Inject a mid-turn steering instruction into an active Codex App-Server turn.",
+        annotations=ToolAnnotations(
+            read_only_hint=False,
+            destructive_hint=True,
+            idempotent_hint=False,
+            open_world_hint=True,
+        ),
+    )
     async def steer_turn(
         session_id: str,
         instruction: str,
@@ -362,7 +423,16 @@ def create_server(manager: WorkerPoolManager | None = None) -> MCPServer:
         res = await mgr.codex_pool.steer_turn(session_id, instruction, timeout_sec=timeout_sec)
         return json.dumps(res, ensure_ascii=False)
 
-    @server.tool(description="Pack repository files and symbol RepoMap into a clean token-budgeted bundle.")
+    # The caller can supply a network filesystem root, including a Windows UNC share.
+    @server.tool(
+        description="Pack repository files and symbol RepoMap into a clean token-budgeted bundle.",
+        annotations=ToolAnnotations(
+            read_only_hint=True,
+            destructive_hint=False,
+            idempotent_hint=True,
+            open_world_hint=True,
+        ),
+    )
     def pack_context(
         root: str,
         focus_paths: list[str] | None = None,
@@ -384,7 +454,15 @@ def create_server(manager: WorkerPoolManager | None = None) -> MCPServer:
         )
         return json.dumps(bundle, ensure_ascii=False)
 
-    @server.tool(description="Merge multiple patches in an isolated worktree, optionally resolve conflicts via an agent, and run verification.")
+    @server.tool(
+        description="Merge multiple patches in an isolated worktree, optionally resolve conflicts via an agent, and run verification.",
+        annotations=ToolAnnotations(
+            read_only_hint=False,
+            destructive_hint=True,
+            idempotent_hint=False,
+            open_world_hint=True,
+        ),
+    )
     async def merge_and_verify(
         source_repo: str,
         patch_paths: list[str],
@@ -425,7 +503,15 @@ def create_server(manager: WorkerPoolManager | None = None) -> MCPServer:
         )
         return json.dumps(res, ensure_ascii=False)
 
-    @server.tool(description="Run or resume a durable SQLite-backed parallel DAG workflow across multiple agent nodes.")
+    @server.tool(
+        description="Run or resume a durable SQLite-backed parallel DAG workflow across multiple agent nodes.",
+        annotations=ToolAnnotations(
+            read_only_hint=False,
+            destructive_hint=True,
+            idempotent_hint=False,
+            open_world_hint=True,
+        ),
+    )
     async def run_dag(
         nodes: list[dict[str, Any]] | None = None,
         run_id: str | None = None,
@@ -447,7 +533,16 @@ def create_server(manager: WorkerPoolManager | None = None) -> MCPServer:
         )
         return json.dumps(res, ensure_ascii=False)
 
-    @server.tool(description="Manage worktree lifecycle and patches: diff_stat, apply_check, merge_check, remove, gc.")
+    # Git checkout and snapshots can run configured filters or fetch missing objects.
+    @server.tool(
+        description="Manage worktree lifecycle and patches: diff_stat, apply_check, merge_check, remove, gc.",
+        annotations=ToolAnnotations(
+            read_only_hint=False,
+            destructive_hint=True,
+            idempotent_hint=False,
+            open_world_hint=True,
+        ),
+    )
     def worktree_manage(
         action: str,
         source_repo: str | None = None,
@@ -481,7 +576,16 @@ def create_server(manager: WorkerPoolManager | None = None) -> MCPServer:
             return json.dumps({"removed_sessions": removed_sessions}, ensure_ascii=False)
         raise ValueError(f"unsupported worktree_manage action: {action!r}")
 
-    @server.tool(description="Inspect warm ACP and Codex App-Server worker pool status and active cooldowns, optionally recycling connections.")
+    # Status can prune expired cooldowns; recycling can stop active local workers.
+    @server.tool(
+        description="Inspect warm ACP and Codex App-Server worker pool status and active cooldowns, optionally recycling connections.",
+        annotations=ToolAnnotations(
+            read_only_hint=False,
+            destructive_hint=True,
+            idempotent_hint=False,
+            open_world_hint=False,
+        ),
+    )
     async def pool_status(recycle: bool = False, ctx: Context | None = None) -> str:
         ensure_parent()
         mgr = _get_manager(ctx) if ctx is not None else (manager or WorkerPoolManager())
@@ -489,7 +593,15 @@ def create_server(manager: WorkerPoolManager | None = None) -> MCPServer:
             await mgr.close_all()
         return json.dumps(mgr.status(), ensure_ascii=False)
 
-    @server.tool(description="Return recorded model calls, token/cache summary, and formatted model-division markdown (`entries`, `markdown`, `summary`, or `both`).")
+    @server.tool(
+        description="Return recorded model calls, token/cache summary, and formatted model-division markdown (`entries`, `markdown`, `summary`, or `both`).",
+        annotations=ToolAnnotations(
+            read_only_hint=True,
+            destructive_hint=False,
+            idempotent_hint=True,
+            open_world_hint=False,
+        ),
+    )
     def get_ledger(format: str = "both", ctx: Context | None = None) -> str:
         ensure_parent()
         mgr = _get_manager(ctx) if ctx is not None else (manager or WorkerPoolManager())
