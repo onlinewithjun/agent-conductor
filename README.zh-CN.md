@@ -2,6 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](pyproject.toml)
+[![M8ven Score](https://m8ven.ai/badge/mcp/onlinewithjun-agent-conductor-k2q7ty?v=a61c713932f6e7d429bcdad2405b3375)](https://m8ven.ai/mcp/onlinewithjun-agent-conductor-k2q7ty?s=readme)
 
 [English](README.md) | 简体中文
 
