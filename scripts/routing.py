@@ -29,7 +29,7 @@ class RouteCandidate:
 ROLE_ROUTES: dict[str, list[RouteCandidate]] = {
     "architecture": [
         RouteCandidate("agy", "gemini-4-carbon-high", "high"),
-        RouteCandidate("codex", "gpt-6.2-astra", "high"),
+        RouteCandidate("codex", "gpt-6.3-astra", "high"),
         RouteCandidate("agy", "gemini-4-neon-xhigh", "xhigh"),
         RouteCandidate("agy", "claude-opus-5-5-high", "high"),
     ],
@@ -53,33 +53,34 @@ ROLE_ROUTES: dict[str, list[RouteCandidate]] = {
         RouteCandidate("codex", "gpt-6.2-sol", "medium"),
         RouteCandidate("agy", "gemini-4-neon-medium", "medium"),
         RouteCandidate("agy", "claude-sonnet-5-5-medium", "medium"),
-        RouteCandidate("codex", "gpt-6.2-astra", "high"),
+        RouteCandidate("codex", "gpt-6.3-astra", "high"),
     ],
     "multilingual_repo": [
         RouteCandidate("agy", "claude-opus-5-5-medium", "medium"),
-        RouteCandidate("codex", "gpt-6.2-astra", "medium"),
+        RouteCandidate("codex", "gpt-6.3-astra", "medium"),
         RouteCandidate("agy", "gemini-4-carbon-high", "high"),
         RouteCandidate("codex", "gpt-6.2-sol", "medium"),
     ],
     "algorithm": [
-        RouteCandidate("codex", "gpt-6.2-astra", "xhigh"),
+        RouteCandidate("codex", "gpt-6.3-astra", "xhigh"),
         RouteCandidate("agy", "gemini-4-neon-xhigh", "xhigh"),
         RouteCandidate("agy", "gemini-4-carbon-high", "high"),
         RouteCandidate("agy", "claude-opus-5-5-high", "high"),
     ],
     "data_analytics": [
-        RouteCandidate("codex", "gpt-6.2-astra", "high"),
+        RouteCandidate("codex", "gpt-6.3-astra", "high"),
         RouteCandidate("agy", "gemini-4-neon-medium", "medium"),
         RouteCandidate("codex", "gpt-6.2-sol", "medium"),
     ],
     "devops_ci": [
         RouteCandidate("codex", "gpt-6.2-sol", "medium"),
+        RouteCandidate("codex", "gpt-6.3-astra", "high"),
         RouteCandidate("agy", "claude-sonnet-5-5-high", "high"),
         RouteCandidate("agy", "gemini-4-carbon-high", "high"),
     ],
     "gui_vision": [
         RouteCandidate("codex", "gpt-6.1-terra", "medium"),
-        RouteCandidate("codex", "gpt-6.2-astra", "high"),
+        RouteCandidate("codex", "gpt-6.3-astra", "high"),
         RouteCandidate("agy", "claude-sonnet-5-5-medium", "medium"),
         RouteCandidate("agy", "gemini-4-neon-medium", "medium"),
     ],
@@ -90,14 +91,14 @@ ROLE_ROUTES: dict[str, list[RouteCandidate]] = {
     ],
     "security_audit": [
         RouteCandidate("agy", "gemini-4-carbon-high", "high"),
-        RouteCandidate("codex", "gpt-6.2-astra", "high"),
+        RouteCandidate("codex", "gpt-6.3-astra", "high"),
         RouteCandidate("agy", "claude-opus-5-5-high", "high"),
     ],
     "code_review": [
         RouteCandidate("codex", "gpt-6.2-sol", "medium"),
         RouteCandidate("agy", "claude-opus-5-5-medium", "medium"),
         RouteCandidate("agy", "gemini-4-carbon-high", "high"),
-        RouteCandidate("codex", "gpt-6.2-astra", "high"),
+        RouteCandidate("codex", "gpt-6.3-astra", "high"),
     ],
     "long_context": [
         RouteCandidate("agy", "gemini-4-hydrogen-low", "low"),

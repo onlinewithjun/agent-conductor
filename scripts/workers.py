@@ -17,7 +17,7 @@ from worktree import remaining
 WORKER = "[ROLE: DELEGATED_WORKER]"
 DEFAULT_TIMEOUT = 360
 DEFAULT_CODEX_EFFORT = "low"
-CODEX_EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra")
+CODEX_EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra", "persistent")
 AGY_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 MODEL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:/-]{0,159}")
 PROFILE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_-]*")
