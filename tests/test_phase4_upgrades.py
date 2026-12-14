@@ -15,7 +15,7 @@ sys.path.insert(0, str(SCRIPTS))
 from catalog import CallLedger, model_vendor
 from context_packer import extract_symbols, pack_repository
 from install_mcp import _agy_config_path, remove_codex_toml, run_doctor, run_install, run_uninstall, upsert_codex_toml
-from routing import CooldownTracker, RoleRouter, RouteCandidate, default_routes_path, load_routes
+from routing import CooldownTracker, RoleRouter, RouteCandidate, default_routes_path, load_role_panels, load_routes
 from worktree import git, merge_patches_to_worktree, remove_worktree
 
 HAS_ACP = importlib.util.find_spec("acp") is not None
@@ -319,3 +319,86 @@ class Phase4RepoMapAndMergeTests(unittest.TestCase):
                 remove_worktree(repo, pipe["worktree"], force=True)
 
             asyncio.run(run_scenarios())
+
+    @unittest.skipUnless(HAS_ACP and HAS_MCP, "mcp and acp packages required")
+    def test_three_model_parallel_code_review_panel(self):
+        from pool_router import WorkerPoolManager, _review_requests_changes
+
+        panels = load_role_panels(default_routes_path())
+        self.assertEqual(panels.get("code_review"), 3)
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            panel_routes = {
+                "code_review": [
+                    RouteCandidate("codex", "gpt-6.3-astra", "high"),
+                    RouteCandidate("agy", "gemini-4-carbon-high", "high"),
+                    RouteCandidate("agy", "claude-opus-5-5-high", "high"),
+                    RouteCandidate("codex", "gw/moonshot/kimi-k3.1-pro", "high"),
+                ]
+            }
+
+            async def run_panel_cases():
+                # 1. All 3 distinct vendors run concurrently and approve
+                router1 = RoleRouter(cooldowns=CooldownTracker(root / "cd1.json"), routes=panel_routes)
+                mgr1 = WorkerPoolManager(ledger=CallLedger(), router=router1)
+                seen1 = []
+
+                async def fake_all_approve(worker, material, **kwargs):
+                    seen1.append((worker.provider, worker.model))
+                    return {
+                        "status": "done", "worker": worker.provider, "model": worker.model,
+                        "result": f"VERDICT: APPROVE\nLooks good from {worker.model}.",
+                        "effort": worker.selected_effort, "session_id": f"s-{worker.model}",
+                        "usage": None, "duration_sec": 0.1, "transport": "pool",
+                    }
+
+                with patch.object(mgr1, "run", side_effect=fake_all_approve):
+                    res1 = await mgr1.run_by_role("code_review", "Review diff")
+                self.assertEqual(res1["worker"], "panel")
+                self.assertEqual(res1["panel_size"], 3)
+                self.assertEqual(res1["panel_vendors"], ["openai", "google", "anthropic"])
+                self.assertEqual(len(seen1), 3)
+                self.assertTrue(res1["result"].startswith("VERDICT: APPROVE\n"))
+                self.assertFalse(_review_requests_changes(res1["result"]))
+
+                # 2. One of 3 rejects -> overall VERDICT: REJECT
+                async def fake_one_reject(worker, material, **kwargs):
+                    verdict = "REJECT\nRace condition." if "claude" in worker.model else "APPROVE\nFine."
+                    return {
+                        "status": "done", "worker": worker.provider, "model": worker.model,
+                        "result": f"VERDICT: {verdict}",
+                        "effort": worker.selected_effort, "session_id": f"r-{worker.model}",
+                        "usage": None, "duration_sec": 0.1, "transport": "pool",
+                    }
+
+                with patch.object(mgr1, "run", side_effect=fake_one_reject):
+                    res2 = await mgr1.run_by_role("code_review", "Review diff")
+                self.assertTrue(res2["result"].startswith("VERDICT: REJECT\n"))
+                self.assertTrue(_review_requests_changes(res2["result"]))
+
+                # 3. One slot hits 429 -> fails over to 4th candidate (moonshot) while others finish
+                router3 = RoleRouter(cooldowns=CooldownTracker(root / "cd3.json"), routes=panel_routes)
+                mgr3 = WorkerPoolManager(ledger=CallLedger(), router=router3)
+
+                async def fake_with_429(worker, material, **kwargs):
+                    if worker.model == "gpt-6.3-astra":
+                        raise RuntimeError("HTTP 429 rate limit")
+                    return {
+                        "status": "done", "worker": worker.provider, "model": worker.model,
+                        "result": "VERDICT: APPROVE\nChecked.",
+                        "effort": worker.selected_effort, "session_id": f"f-{worker.model}",
+                        "usage": None, "duration_sec": 0.1, "transport": "pool",
+                    }
+
+                with patch.object(mgr3, "run", side_effect=fake_with_429):
+                    res3 = await mgr3.run_by_role("code_review", "Review diff")
+                self.assertEqual(res3["panel_size"], 3)
+                self.assertEqual(set(res3["panel_vendors"]), {"google", "anthropic", "moonshot"})
+
+                # 4. Explicit panel_size=1 runs single-model path
+                with patch.object(mgr3, "run", side_effect=fake_all_approve):
+                    res4 = await mgr3.run_by_role("code_review", "Review diff", panel_size=1)
+                self.assertNotIn("panel", res4)
+
+            asyncio.run(run_panel_cases())

@@ -36,29 +36,30 @@ ROLE_ROUTES: dict[str, list[RouteCandidate]] = {
     "ui_design": [
         RouteCandidate("agy", "claude-opus-5-5-high", "high"),
         RouteCandidate("agy", "claude-sonnet-5-5-high", "high"),
-        RouteCandidate("agy", "gemini-4-neon-medium", "medium"),
-        RouteCandidate("codex", "gpt-6.2-sol", "medium"),
+        RouteCandidate("codex", "gpt-6.3-astra", "high"),
+        RouteCandidate("agy", "gemini-4-carbon-high", "high"),
     ],
     "orchestrator": [
-        RouteCandidate("agy", "gemini-4-neon-medium", "medium"),
+        RouteCandidate("agy", "gemini-4-neon-high", "high"),
+        RouteCandidate("codex", "gpt-6.3-astra", "medium"),
         RouteCandidate("codex", "gpt-6.2-sol", "medium"),
         RouteCandidate("agy", "claude-sonnet-5-5-medium", "medium"),
     ],
     "frontend_impl": [
         RouteCandidate("agy", "claude-sonnet-5-5-medium", "medium"),
-        RouteCandidate("codex", "gpt-6.2-sol", "medium"),
+        RouteCandidate("codex", "gpt-6.3-astra", "medium"),
         RouteCandidate("agy", "gemini-4-neon-medium", "medium"),
     ],
     "backend_impl": [
-        RouteCandidate("codex", "gpt-6.2-sol", "medium"),
+        RouteCandidate("codex", "gpt-6.3-astra", "medium"),
         RouteCandidate("agy", "gemini-4-neon-medium", "medium"),
+        RouteCandidate("codex", "gpt-6.2-sol", "medium"),
         RouteCandidate("agy", "claude-sonnet-5-5-medium", "medium"),
-        RouteCandidate("codex", "gpt-6.3-astra", "high"),
     ],
     "multilingual_repo": [
-        RouteCandidate("agy", "claude-opus-5-5-medium", "medium"),
         RouteCandidate("codex", "gpt-6.3-astra", "medium"),
         RouteCandidate("agy", "gemini-4-carbon-high", "high"),
+        RouteCandidate("agy", "claude-opus-5-5-medium", "medium"),
         RouteCandidate("codex", "gpt-6.2-sol", "medium"),
     ],
     "algorithm": [
@@ -69,24 +70,24 @@ ROLE_ROUTES: dict[str, list[RouteCandidate]] = {
     ],
     "data_analytics": [
         RouteCandidate("codex", "gpt-6.3-astra", "high"),
-        RouteCandidate("agy", "gemini-4-neon-medium", "medium"),
+        RouteCandidate("agy", "gemini-4-neon-high", "high"),
         RouteCandidate("codex", "gpt-6.2-sol", "medium"),
     ],
     "devops_ci": [
-        RouteCandidate("codex", "gpt-6.2-sol", "medium"),
-        RouteCandidate("codex", "gpt-6.3-astra", "high"),
-        RouteCandidate("agy", "claude-sonnet-5-5-high", "high"),
+        RouteCandidate("codex", "gpt-6.3-astra", "medium"),
         RouteCandidate("agy", "gemini-4-carbon-high", "high"),
+        RouteCandidate("codex", "gpt-6.2-sol", "medium"),
+        RouteCandidate("agy", "claude-sonnet-5-5-high", "high"),
     ],
     "gui_vision": [
+        RouteCandidate("codex", "gpt-6.3-astra", "medium"),
+        RouteCandidate("agy", "gemini-4-neon-high", "high"),
         RouteCandidate("codex", "gpt-6.1-terra", "medium"),
-        RouteCandidate("codex", "gpt-6.3-astra", "high"),
         RouteCandidate("agy", "claude-sonnet-5-5-medium", "medium"),
-        RouteCandidate("agy", "gemini-4-neon-medium", "medium"),
     ],
     "unit_test": [
-        RouteCandidate("codex", "gpt-6.2-sol", "low"),
         RouteCandidate("agy", "gemini-4-hydrogen-low", "low"),
+        RouteCandidate("codex", "gpt-6.2-sol", "low"),
         RouteCandidate("agy", "claude-sonnet-5-5-medium", "medium"),
     ],
     "security_audit": [
@@ -95,16 +96,20 @@ ROLE_ROUTES: dict[str, list[RouteCandidate]] = {
         RouteCandidate("agy", "claude-opus-5-5-high", "high"),
     ],
     "code_review": [
-        RouteCandidate("codex", "gpt-6.2-sol", "medium"),
-        RouteCandidate("agy", "claude-opus-5-5-medium", "medium"),
-        RouteCandidate("agy", "gemini-4-carbon-high", "high"),
         RouteCandidate("codex", "gpt-6.3-astra", "high"),
+        RouteCandidate("agy", "gemini-4-carbon-high", "high"),
+        RouteCandidate("agy", "claude-opus-5-5-high", "high"),
+        RouteCandidate("codex", "gpt-6.2-sol", "high"),
     ],
     "long_context": [
         RouteCandidate("agy", "gemini-4-hydrogen-low", "low"),
         RouteCandidate("agy", "gemini-4-neon-medium", "medium"),
         RouteCandidate("codex", "gpt-6.2-sol", "low"),
     ],
+}
+
+DEFAULT_ROLE_PANELS: dict[str, int] = {
+    "code_review": 3,
 }
 
 _NON_RETRYABLE_MARKERS = (
@@ -387,6 +392,72 @@ def _parse_routes_payload(raw: Any, source_label: str) -> dict[str, list[RouteCa
     return parsed
 
 
+def _parse_role_panels_payload(raw: Any, source_label: str) -> dict[str, int]:
+    if not isinstance(raw, dict):
+        raise ValueError(f"routes config {source_label} must be a JSON object")
+    panels_obj = raw.get("role_panels")
+    if panels_obj is None:
+        return {}
+    if not isinstance(panels_obj, dict):
+        raise ValueError(f"role_panels in {source_label} must be a JSON object")
+    parsed: dict[str, int] = {}
+    for role_name, count in panels_obj.items():
+        if not isinstance(role_name, str) or not role_name.strip():
+            raise ValueError(f"invalid role name in role_panels of {source_label}: {role_name!r}")
+        norm_role = role_name.strip()
+        if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+            raise ValueError(f"role_panels[{norm_role!r}] in {source_label} must be a positive integer")
+        parsed[norm_role] = count
+    return parsed
+
+
+def load_role_panels(config_path: Path | str | None = None) -> dict[str, int]:
+    """Load per-role parallel panel sizes with the same precedence as load_routes."""
+    if config_path is not None:
+        path = Path(config_path).expanduser()
+        if not path.is_file():
+            raise ValueError(f"routes config file not found: {path}")
+        try:
+            raw = _load_json_strict(path)
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"invalid routes config {path}: {exc}") from exc
+        merged = dict(DEFAULT_ROLE_PANELS)
+        merged.update(_parse_role_panels_payload(raw, str(path)))
+        return merged
+
+    env_var = "AGENT_CONDUCTOR_ROUTES_PATH" if os.environ.get("AGENT_CONDUCTOR_ROUTES_PATH") else "COORD_ROUTES_PATH"
+    env_path = os.environ.get(env_var)
+    if env_path:
+        path = Path(env_path).expanduser()
+        if not path.is_file():
+            raise ValueError(f"{env_var} file not found: {path}")
+        try:
+            raw = _load_json_strict(path)
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"invalid {env_var} {path}: {exc}") from exc
+        merged = dict(DEFAULT_ROLE_PANELS)
+        merged.update(_parse_role_panels_payload(raw, str(path)))
+        return merged
+
+    merged = dict(DEFAULT_ROLE_PANELS)
+    proj_path = default_routes_path()
+    if proj_path.is_file():
+        try:
+            raw = _load_json_strict(proj_path)
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"invalid project routes.json {proj_path}: {exc}") from exc
+        merged.update(_parse_role_panels_payload(raw, str(proj_path)))
+
+    usr_path = user_routes_path()
+    if usr_path.is_file():
+        try:
+            raw = _load_json_strict(usr_path)
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"invalid user routes.json {usr_path}: {exc}") from exc
+        merged.update(_parse_role_panels_payload(raw, str(usr_path)))
+    return merged
+
+
 def load_routes(config_path: Path | str | None = None) -> dict[str, list[RouteCandidate]]:
     """Load role routes from explicit config, env override, user override, project routes.json, or defaults."""
     if config_path is not None:
@@ -439,12 +510,39 @@ class RoleRouter:
         routes: dict[str, list[RouteCandidate]] | None = None,
         *,
         config_path: Path | str | None = None,
+        role_panels: dict[str, int] | None = None,
     ):
         self.cooldowns = cooldowns or CooldownTracker(CooldownTracker.default_path())
         self.routes = routes if routes is not None else load_routes(config_path=config_path)
+        if role_panels is not None:
+            self.role_panels = dict(role_panels)
+        elif routes is not None and config_path is None:
+            self.role_panels = dict(DEFAULT_ROLE_PANELS)
+        else:
+            self.role_panels = load_role_panels(config_path=config_path)
 
     def available_roles(self) -> list[str]:
         return sorted(self.routes.keys())
+
+    def panel_size_for(self, role: str) -> int:
+        return max(1, int(self.role_panels.get(role, 1)))
+
+    def select_panel(self, candidates: list[RouteCandidate], panel_size: int) -> list[RouteCandidate]:
+        """Select up to panel_size priority-ordered candidates from distinct vendors."""
+        if panel_size <= 1 or len(candidates) <= 1:
+            return candidates[:1]
+        selected: list[RouteCandidate] = []
+        seen_vendors: set[str] = set()
+        for cand in candidates:
+            vendor = model_vendor(cand.provider, cand.model)
+            vendor_key = f"unknown:{cand.provider}:{cand.model}" if vendor == "unknown" else vendor
+            if vendor_key in seen_vendors:
+                continue
+            seen_vendors.add(vendor_key)
+            selected.append(cand)
+            if len(selected) >= panel_size:
+                break
+        return selected or candidates[:1]
 
     def resolve_chain(
         self,

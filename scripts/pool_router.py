@@ -285,6 +285,7 @@ class WorkerPoolManager:
         *,
         root: Path | None = None,
         exclude_vendors: list[str] | set[str] | tuple[str, ...] | None = None,
+        panel_size: int | None = None,
         persist: bool = False,
         session_id: str | None = None,
         transport: str = "auto",
@@ -295,8 +296,30 @@ class WorkerPoolManager:
         deadline: float | None = None,
         extra_ledger: CallLedger | None = None,
     ) -> dict[str, Any]:
-        """Dispatch a context-only consultation by SDLC role with automatic 429 cooldown failover."""
+        """Dispatch a context-only consultation by SDLC role with automatic 429 cooldown failover or parallel panel."""
+        effective_panel = self.router.panel_size_for(role) if panel_size is None else panel_size
+        if isinstance(effective_panel, bool) or not isinstance(effective_panel, int) or effective_panel < 1:
+            raise ValueError("panel_size must be a positive integer")
         candidates = self.router.resolve_chain(role, exclude_vendors=exclude_vendors)
+        selected = self.router.select_panel(candidates, effective_panel) if effective_panel > 1 else candidates[:1]
+        if effective_panel > 1 and len(selected) > 1:
+            return await self._run_panel_role(
+                role,
+                material,
+                candidates=candidates,
+                selected=selected,
+                root=root,
+                persist=persist,
+                session_id=session_id,
+                transport=transport,
+                timeout_sec=timeout_sec,
+                stall_timeout_sec=stall_timeout_sec,
+                task_summary=task_summary,
+                on_progress=on_progress,
+                deadline=deadline,
+                extra_ledger=extra_ledger,
+            )
+
         attempts: list[dict[str, Any]] = []
         last_exc: Exception | None = None
         with tempfile.TemporaryDirectory(prefix=f"agent-role-{role}-", ignore_cleanup_errors=True) as temp_dir:
@@ -346,6 +369,159 @@ class WorkerPoolManager:
                         continue
                     raise
         raise WorkerFailure(f"all route candidates for role {role!r} failed: {last_exc}") from last_exc
+
+    async def _run_panel_role(
+        self,
+        role: str,
+        material: str,
+        *,
+        candidates: list[RouteCandidate],
+        selected: list[RouteCandidate],
+        root: Path | None,
+        persist: bool,
+        session_id: str | None,
+        transport: str,
+        timeout_sec: int,
+        stall_timeout_sec: float | None,
+        task_summary: str,
+        on_progress: Callable[[str, str], Any] | None,
+        deadline: float | None,
+        extra_ledger: CallLedger | None,
+    ) -> dict[str, Any]:
+        """Run distinct-vendor panel members in parallel with per-slot cooldown failover."""
+        panel_started = time.monotonic()
+        remaining_backups = [c for c in candidates if c not in selected]
+        claimed_vendors = {model_vendor(c.provider, c.model) for c in selected}
+
+        def _pop_backup() -> RouteCandidate | None:
+            for idx, cand in enumerate(remaining_backups):
+                v = model_vendor(cand.provider, cand.model)
+                if v == "unknown" or v not in claimed_vendors:
+                    remaining_backups.pop(idx)
+                    if v != "unknown":
+                        claimed_vendors.add(v)
+                    return cand
+            if remaining_backups:
+                return remaining_backups.pop(0)
+            return None
+
+        async def _run_slot(initial_cand: RouteCandidate):
+            slot_attempts: list[dict[str, Any]] = []
+            cand: RouteCandidate | None = initial_cand
+            last_slot_exc: Exception | None = None
+            while cand is not None:
+                rem = remaining(deadline, timeout_sec) if deadline is not None else timeout_sec
+                with tempfile.TemporaryDirectory(prefix=f"agent-role-{role}-", ignore_cleanup_errors=True) as temp_dir:
+                    work_root = Path(root) if root is not None else Path(temp_dir)
+                    worker = Worker(
+                        cand.provider,
+                        cand.model,
+                        work_root,
+                        timeout=max(15, int(rem)),
+                        effort=cand.effort,
+                        write=False,
+                        context_only=True,
+                        codex_profile=cand.codex_profile,
+                    )
+                    try:
+                        receipt = await self.run(
+                            worker,
+                            material,
+                            persist=persist,
+                            session_id=session_id,
+                            transport=transport,
+                            role=f"role:{role}",
+                            task_summary=task_summary or f"routed {role} panel",
+                            on_progress=on_progress,
+                            deadline=deadline,
+                            stall_timeout_sec=stall_timeout_sec,
+                            extra_ledger=extra_ledger,
+                        )
+                        self.router.cooldowns.record_success(cand)
+                        slot_attempts.append({"provider": cand.provider, "model": cand.model, "status": "done"})
+                        receipt.setdefault("worker", cand.provider)
+                        receipt["routed_role"] = role
+                        return receipt, None, slot_attempts
+                    except Exception as exc:
+                        last_slot_exc = exc
+                        slot_attempts.append({
+                            "provider": cand.provider,
+                            "model": cand.model,
+                            "status": "blocked",
+                            "error": str(exc)[:300],
+                        })
+                        if is_retryable_upstream_error(exc):
+                            self.router.cooldowns.record_failure(cand, str(exc))
+                            cand = _pop_backup()
+                            continue
+                        return None, {
+                            "provider": cand.provider,
+                            "model": cand.model,
+                            "error": str(exc)[:300],
+                            "exc": exc,
+                        }, slot_attempts
+            return None, {
+                "provider": initial_cand.provider,
+                "model": initial_cand.model,
+                "error": str(last_slot_exc or "exhausted backups")[:300],
+                "exc": last_slot_exc,
+            }, slot_attempts
+
+        slot_results = await asyncio.gather(*(_run_slot(c) for c in selected))
+        succeeded: list[dict[str, Any]] = []
+        panel_errors: list[dict[str, Any]] = []
+        all_attempts: list[dict[str, Any]] = []
+        last_exc: Exception | None = None
+        for receipt, err, slot_attempts in slot_results:
+            all_attempts.extend(slot_attempts)
+            if receipt is not None:
+                succeeded.append(receipt)
+            elif err is not None:
+                if err.get("exc") is not None:
+                    last_exc = err["exc"]
+                panel_errors.append({k: v for k, v in err.items() if k != "exc"})
+
+        if not succeeded:
+            raise WorkerFailure(f"all panel candidates for role {role!r} failed: {last_exc}") from last_exc
+        if len(succeeded) == 1 and not panel_errors:
+            succeeded[0]["attempts"] = all_attempts
+            return succeeded[0]
+
+        reject_count = sum(1 for r in succeeded if _review_requests_changes(r.get("result", "")))
+        approve_count = len(succeeded) - reject_count
+        if reject_count > 0:
+            verdict_line = "VERDICT: REJECT"
+            summary_line = f"Panel summary: {approve_count}/{len(selected)} approved, {reject_count} requested changes."
+        else:
+            verdict_line = "VERDICT: APPROVE"
+            summary_line = f"Panel summary: {approve_count}/{len(selected)} reviewers approved."
+
+        panel_vendors = [model_vendor(r.get("worker", "unknown"), r.get("model", "")) for r in succeeded]
+        sections = [verdict_line, summary_line]
+        for idx, r in enumerate(succeeded, 1):
+            v = model_vendor(r.get("worker", "unknown"), r.get("model", ""))
+            sections.append(
+                f"\n### Reviewer {idx}: {r.get('model')} ({v}, effort: {r.get('effort') or 'default'})\n"
+                f"{r.get('result', '').strip()}"
+            )
+        if panel_errors:
+            err_lines = "\n".join(f"- {e['provider']}/{e['model']}: {e['error']}" for e in panel_errors)
+            sections.append(f"\n### Unavailable Reviewers\n{err_lines}")
+
+        return {
+            "status": "done",
+            "worker": "panel",
+            "model": " + ".join(str(r.get("model", "")) for r in succeeded),
+            "result": "\n".join(sections),
+            "effort": "panel",
+            "routed_role": role,
+            "panel_size": len(succeeded),
+            "panel_vendors": panel_vendors,
+            "panel": succeeded,
+            "panel_errors": panel_errors,
+            "attempts": all_attempts,
+            "duration_sec": round(time.monotonic() - panel_started, 2),
+        }
 
     async def fork_and_run_parallel(
         self,
@@ -796,6 +972,7 @@ class WorkerPoolManager:
         reviewer_model: str | None = None,
         coder_role: str | None = None,
         reviewer_role: str | None = None,
+        reviewer_count: int | None = None,
         task: str,
         root: Path,
         coder_effort: str | None = None,
@@ -928,6 +1105,7 @@ class WorkerPoolManager:
                 resolved_rev_role,
                 review_material,
                 exclude_vendors=excluded,
+                panel_size=reviewer_count,
                 persist=False,
                 transport=transport,
                 timeout_sec=max(15, int(review_budget)),
@@ -937,10 +1115,14 @@ class WorkerPoolManager:
                 deadline=pipeline_deadline,
                 extra_ledger=pipeline_ledger,
             )
-            reviewer_vendor = model_vendor(
-                review_receipt.get("worker", "unknown"),
-                review_receipt.get("model", ""),
-            )
+            panel_vendors = review_receipt.get("panel_vendors")
+            if isinstance(panel_vendors, list) and panel_vendors:
+                reviewer_vendor = ",".join(str(v) for v in panel_vendors)
+            else:
+                reviewer_vendor = model_vendor(
+                    review_receipt.get("worker", "unknown"),
+                    review_receipt.get("model", ""),
+                )
 
         repaired_after_review = None
         if auto_fix_on_review and _review_requests_changes(review_receipt.get("result", "")):

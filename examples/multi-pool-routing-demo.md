@@ -8,43 +8,42 @@ This demo shows a complete, real-world configuration pattern for [routes.example
 
 ## 1. Three-Pool Quota & Specialization Architecture
 
-The core idea is to route **low-token, high-leverage design and review work** to frontier personal pools while offloading **high-token implementation, tests, CI scripts, and 1M-context scans** across multiple gateway model families so no single upstream hits rate limits prematurely:
+The core idea is to keep fallback chains **lean (3 high-signal slots per role; 4 slots for `code_review`)** while routing **8 of 14 execution/coordination roles** to the `cc-switch` gateway first so GPT Plus and Google AI Pro quotas are preserved for high-leverage design, hard algorithms, GUI vision, security audits, and blind review:
 
-- **Pool A — Antigravity (Planning, UI Aesthetics & Security)**:
-  - `claude-opus-5-5-high` for UI aesthetics, interaction architecture, and design systems.
-  - `gemini-4-carbon-high` for long-horizon system architecture and security audits.
-  - `gemini-4-neon` (`medium` / `xhigh`) as the cost-effective lead coordinator and escalation backup.
-  - `claude-sonnet-5-5` / `gemini-4-hydrogen` for medium UI implementation and lightweight 1M reads.
-- **Pool B — Codex Direct (Hard Algorithms, GUI Vision & Cross-Vendor Final Review)**:
-  - `gpt-6.3-astra` reserved for difficult algorithms, concurrency, security cross-checks, complex desktop/multimodal automation, and heavy CI escalation (replacing `gpt-6.2-astra`, which remains available as a backup).
-  - `gpt-6.2-sol` for general engineering and **cross-vendor blind review** of Antigravity/gateway patches.
-  - `gpt-6.1-terra` for screenshot verification and routine GUI automation.
-- **Pool C — Multi-Upstream Gateway via `cc-switch` (High-Throughput Execution Factory)**:
-  - Distributes daily workloads across distinct model families to avoid single-provider throttling: `qwen4-max` (backend & fast frontend components), `MiniMax-M4` (1M-context general engineering, CI escalation, and deep repo reads — excluded from `security_audit` due to public security attenuation), `glm-5.4` across 4 upstreams (`volcengine/`/`tencent/`/`baidu/` with 1M context at `high`/`max`, plus `zhipu/` with 128K at `medium`/`high` for data analytics & complex interactive UI), `doubao-seed-2.1-pro` (backend/orchestration fallback), `hy4` (polyglot repo fixes), `volcengine/deepseek-v4.1-flash` (DevOps/unit tests), `kimi-k3.1-pro` across 4 upstreams (`moonshot/`/`dashscope/`/`tencent/`/`baidu/` for heavy architecture, CI escalation, security & blind code review), and `MiniMax-M3.1-Flash` / `qwen3.8-flash` (low-cost 1M scanning).
+- **Pool A — Google AI Pro / Antigravity (Dual-Pool: Generous Gemini 4 + Scarce Claude 5.5)**:
+  - `gemini-4-carbon-high` (Text Arena #1 ~1,527 Elo, TB 4.1 64.5%) for `architecture`, `security_audit`, and #2 cross-vendor `code_review`.
+  - `gemini-4-neon` (`high` / `xhigh`) as #2 backup for `gui_vision` and `algorithm`, and #3 safety net for `orchestrator`.
+  - `gemini-4-hydrogen-low` as #3 `long_context` direct fallback.
+  - `claude-opus-5-5-high` & `claude-sonnet-5-5-medium` (WebDev Arena #1 ~1,818 Elo; scarce partner sub-pool that drains 5h/weekly quotas rapidly) reserved for `ui_design` primary and #3 `code_review` / `frontend_impl` fallback.
+- **Pool B — ChatGPT Plus / Codex Direct (Expanded 3× `gpt-6.3-astra` + `gpt-6.2-sol` Backup)**:
+  - `gpt-6.3-astra` (AA v5.0.2 = 64, TB 4.1 = 68.2%, ~3× 5h quota vs 6.2-astra, native multimodal) leads `code_review` (`high`), `gui_vision` (`medium`), and `algorithm` (`xhigh`), and serves as #2/#3 escalation for `architecture`, `ui_design`, `security_audit`, `backend_impl`, `multilingual_repo`, and `data_analytics`.
+  - `gpt-6.2-sol` (500K context, Alignment Index #1) kept as #3 `unit_test` low-cost fallback.
+- **Pool C — Multi-Upstream Gateway via `cc-switch` (8/14 Roles Primary, Zero Subscription Burn)**:
+  - Takes primary ownership of routine/high-volume roles (`orchestrator`, `frontend_impl`, `backend_impl`, `multilingual_repo`, `data_analytics`, `devops_ci`, `unit_test`, `long_context`) using `qwen4-max`, `MiniMax-M4` (1M ctx, AA = 47, TB 4.1 = 56.1% — excluded from `security_audit`), `volcengine/glm-5.4` (1M ctx), `hy4`, `deepseek-v4.1-flash`, `MiniMax-M3.1-Flash`, and `qwen3.8-flash`, plus `kimi-k3.1-pro` / `zhipu/glm-5.4` / `zhipu/glm-5.3` as slot-3 gateway safety nets on frontier roles.
   - **Optional Codex Profile Isolation**: If your gateway uses a separate Codex profile (`<CODEX_HOME>/<profile>.config.toml`) instead of the active `cc-switch` default, set `"codex_profile": "gateway"` (or your profile name) on those candidates instead of `null`.
 
 ---
 
 ## 2. Complete 14-Role Division Table
 
-Aligned 1-to-1 with [routes.example.json](../routes.example.json):
+Aligned 1-to-1 with [routes.example.json](../routes.example.json) (43 total candidates across 14 roles: 3 slots per role, 4 slots for `code_review`):
 
-| # | Role (`role`) | Primary Route | Escalation / Direct Backup | Gateway Fallback (`ccs-gateway/...`) | Design Rationale |
+| # | Role (`role`) | Slot 1 (Primary) | Slot 2 (Distinct Backup) | Slot 3 / Slot 4 (Safety Net) | Design Rationale |
 | :-: | --- | --- | --- | --- | --- |
-| 1 | `architecture` | `gemini-4-carbon-high` (`agy`, `high`) | `gpt-6.3-astra` (`high`) → `gemini-4-neon-xhigh` (`xhigh`) | `moonshot/kimi-k3.1-pro` → `dashscope/kimi-k3.1-pro` → `tencent/kimi-k3.1-pro` → `MiniMax-M4` → `qwen4-max` (`high`) | Frontier reasoning for system boundaries & API contracts |
-| 2 | `ui_design` | `claude-opus-5-5-high` (`agy`, `high`) | `claude-sonnet-5-5-high` (`agy`, `high`) | `zhipu/glm-5.4` → `volcengine/glm-5.4` → `qwen4-max` (`high`) | Design system & visual polish first, then gateway handoff (`high` required on `volcengine/glm-5.4`) |
-| 3 | `orchestrator` | `gemini-4-neon-medium` (`agy`, `medium`) | `gpt-6.2-sol` (`codex`, `medium`) | `doubao-seed-2.1-pro` (`medium`) → `qwen4-max` (`high`) → `MiniMax-M4` (`medium`) | Fast task decomposition & reliable structured handoffs |
-| 4 | `frontend_impl` | `ccs-gateway/qwen4-max` (`high`) | `claude-sonnet-5-5-medium` (`agy`, `medium`) | `MiniMax-M4` (`high`) → `zhipu/glm-5.4` (`medium`) | Fast routine UI on Qwen4-Max / Sonnet / MiniMax-M4; complex interactive UI on GLM-5.4 |
-| 5 | `backend_impl` | `ccs-gateway/qwen4-max` (`high`) | `gpt-6.2-sol` (`codex`, `medium`) | `MiniMax-M4` (`high`) → `doubao-seed-2.1-pro` (`medium`) → `volcengine/deepseek-v4.1-flash` (`high`) → `tencent/deepseek-v4.1-flash` (`high`) | Spreads high-volume backend edits across 5 families |
-| 6 | `multilingual_repo` | `ccs-gateway/hy4` (`high`) | `claude-opus-5-5-medium` (`agy`, `medium`) | `dashscope/kimi-k3.1-pro` → `tencent/kimi-k3.1-pro` → `baidu/kimi-k3.1-pro` → `MiniMax-M4` (`high`) | Strong polyglot SWE & 1M cross-file performance |
-| 7 | `algorithm` | `gpt-6.3-astra` (`codex`, `xhigh`; on-demand `ultra`/`persistent`) | `gemini-4-neon-xhigh` (`agy`, `xhigh`) | `baidu/kimi-k3.1-pro` → `moonshot/kimi-k3.1-pro` → `tencent/kimi-k3.1-pro` → `MiniMax-M4` → `deepseek-v4-pro` (`max`) | Maximum reasoning budget for math & concurrency |
-| 8 | `data_analytics` | `ccs-gateway/volcengine/glm-5.4` (`high`) | `gpt-6.3-astra` (`codex`, `high`) | `tencent/glm-5.4` → `baidu/glm-5.4` (1M) → `zhipu/glm-5.4` (128K) → `MiniMax-M4` → `deepseek-v4-pro` → `qwen4-max` (`high`) | 1M-context GLM-5.4 upstreams first for large tables/pipelines, then MiniMax-M4 (Finance 53) |
-| 9 | `devops_ci` | `ccs-gateway/volcengine/deepseek-v4.1-flash` (`high`) | `gpt-6.3-astra` (`codex`, `high` escalation) | `tencent/` → `dashscope/` → `baidu/deepseek-v4.1-flash` → `MiniMax-M4` (TB 4.1 56.1%) → `moonshot/` → `tencent/kimi-k3.1-pro` (`high`) | High-speed terminal/CI fixes with 4-upstream flash rotation, MiniMax-M4, Kimi K3.1 Pro & GPT-6.3 Astra (TB 4.1 68.2%) escalation |
-| 10 | `gui_vision` | `gpt-6.1-terra` (`codex`, `medium`) | `gpt-6.3-astra` (`high`) → `claude-sonnet-5-5-medium` | `hy4` → `zhipu/glm-5.4` (`medium`) | Specialized vision-first routing for GUI checks |
-| 11 | `unit_test` | `ccs-gateway/tencent/deepseek-v4.1-flash` (`medium`) | `gpt-6.2-sol` (`codex`, `low`) | `volcengine/` → `dashscope/deepseek-v4.1-flash` → `MiniMax-M3.1-Flash` | Keeps high-output test boilerplate off personal quotas |
-| 12 | `security_audit` | `gemini-4-carbon-high` (`agy`, `high`) | `gpt-6.3-astra` (`codex`, `high`) | `zhipu/glm-5.3` → `volcengine/glm-5.3` (`max`) → `moonshot/kimi-k3.1-pro` → `tencent/kimi-k3.1-pro` (`high`) | Deep vulnerability hunting + cross-vendor audit (`MiniMax-M4` excluded) |
-| 13 | `code_review` | `gpt-6.2-sol` (`codex`, `medium`) | `claude-opus-5-5-medium` → `gemini-4-carbon-high` | `moonshot/kimi-k3.1-pro` → `tencent/kimi-k3.1-pro` → `qwen4-max` → `MiniMax-M4` → `hy4` (`high`) | Pairs with `exclude_vendors` for true blind review (GPT-6.2 Sol & Kimi K3.1 Pro lead Alignment Index) |
-| 14 | `long_context` | `ccs-gateway/MiniMax-M3.1-Flash` (`low`) | `gemini-4-hydrogen-low` (`agy`, `low`) | `qwen3.8-flash` → `deepseek-v4-flash` → `MiniMax-M4` (`low`) | Absorbs 128K–1M log/doc reads on flash models, escalating to `MiniMax-M4` (`low`) for deep 1M repo scans |
+| 1 | `architecture` | `agy/gemini-4-carbon-high` (`high`) | `codex/gpt-6.3-astra` (`high`) | `ccs-gateway/moonshot/kimi-k3.1-pro` (`high`) | Frontier reasoning for system boundaries & API contracts |
+| 2 | `ui_design` | `agy/claude-opus-5-5-high` (`high`) | `codex/gpt-6.3-astra` (`high`) | `ccs-gateway/zhipu/glm-5.4` (`high`) | Design system & visual polish first, preserving Claude quota for UI |
+| 3 | `orchestrator` | `ccs-gateway/qwen4-max` (`high`) | `ccs-gateway/MiniMax-M4` (`medium`) | `agy/gemini-4-neon-high` (`high`) | Offloads frequent coordination off GPT Plus / AI Pro onto fast gateway flagships |
+| 4 | `frontend_impl` | `ccs-gateway/qwen4-max` (`high`) | `ccs-gateway/MiniMax-M4` (`high`) | `agy/claude-sonnet-5-5-medium` (`medium`) | Fast routine UI on Qwen4-Max & MiniMax-M4, saving Claude Sonnet quota |
+| 5 | `backend_impl` | `ccs-gateway/qwen4-max` (`high`) | `ccs-gateway/MiniMax-M4` (`high`) | `codex/gpt-6.3-astra` (`medium`) | High-volume gateway edits first, escalating to `gpt-6.3-astra` (`medium`) |
+| 6 | `multilingual_repo` | `ccs-gateway/hy4` (`high`) | `ccs-gateway/dashscope/kimi-k3.1-pro` (`high`) | `codex/gpt-6.3-astra` (`medium`) | Strong polyglot SWE & 1M cross-file performance |
+| 7 | `algorithm` | `codex/gpt-6.3-astra` (`xhigh`; on-demand `ultra`/`persistent`) | `agy/gemini-4-neon-xhigh` (`xhigh`) | `ccs-gateway/baidu/kimi-k3.1-pro` (`max`) | Maximum reasoning budget for math & concurrency |
+| 8 | `data_analytics` | `ccs-gateway/volcengine/glm-5.4` (`high`) | `ccs-gateway/MiniMax-M4` (`high`) | `codex/gpt-6.3-astra` (`high`) | 1M-context GLM-5.4 first for large tables/pipelines, then MiniMax-M4 (Finance 53) |
+| 9 | `devops_ci` | `ccs-gateway/volcengine/deepseek-v4.1-flash` (`high`) | `ccs-gateway/MiniMax-M4` (`high`) | `ccs-gateway/moonshot/kimi-k3.1-pro` (`high`) | Full gateway CI stack: fast flash primary, MiniMax-M4 (TB 4.1 56.1%) & Kimi K3.1 Pro backup |
+| 10 | `gui_vision` | `codex/gpt-6.3-astra` (`medium`) | `agy/gemini-4-neon-high` (`high`) | `ccs-gateway/hy4` (`medium`) | Native multimodal `gpt-6.3-astra` primary + `neon-high` & `hy4` backups |
+| 11 | `unit_test` | `ccs-gateway/tencent/deepseek-v4.1-flash` (`medium`) | `ccs-gateway/MiniMax-M3.1-Flash` (`medium`) | `codex/gpt-6.2-sol` (`low`) | Keeps high-output test boilerplate off GPT Plus & Google AI Pro weekly caps |
+| 12 | `security_audit` | `agy/gemini-4-carbon-high` (`high`) | `codex/gpt-6.3-astra` (`high`) | `ccs-gateway/zhipu/glm-5.3` (`max`) | Deep vulnerability hunting + cross-vendor audit (`MiniMax-M4` excluded) |
+| 13 | `code_review` | `codex/gpt-6.3-astra` (`high`) | `agy/gemini-4-carbon-high` (`high`) | `agy/claude-opus-5-5-high` (`high`) → `ccs-gateway/moonshot/kimi-k3.1-pro` (`high`) | 3-model parallel panel (`role_panels.code_review=3`: GPT + Gemini + Claude run together; Kimi acts as failover or 3rd reviewer if OpenAI coded) |
+| 14 | `long_context` | `ccs-gateway/MiniMax-M3.1-Flash` (`low`) | `ccs-gateway/qwen3.8-flash` (`low`) | `agy/gemini-4-hydrogen-low` (`low`) | Absorbs 128K–1M log/doc reads on low-cost flash models |
 
 ---
 
@@ -70,8 +69,8 @@ Different gateway models accept different `reasoning.effort` values. Always veri
    - `glm-5.4`: `volcengine/` → `tencent/` → `baidu/` (1M ctx, `high`/`max`) → `zhipu/` (128K ctx, `high`/`medium`)
    - `glm-5.3`: `zhipu/` → `volcengine/` → `tencent/` → `dashscope/` → `baidu/`
 2. **Cross-Pool Fallback**:
-   - **Planning Pool**: Antigravity (`claude-opus-5-5` / `gemini-4-carbon`) ↔ Codex (`gpt-6.3-astra`) fail over to each other, then fall back to heavy gateway models (`kimi-k3.1-pro` / `hy4` / `zhipu/glm-5.4`).
-   - **Gateway Pool**: If all gateway upstreams throttle simultaneously, routes fall back to low-cost direct models (`gpt-6.2-sol` `low` / `gemini-4-hydrogen-low` / `claude-sonnet-5-5-medium`).
+   - **Planning Pool**: Antigravity (`claude-opus-5-5` / `gemini-4-carbon`) ↔ Codex (`gpt-6.3-astra`) fail over to each other, then fall back to a gateway safety net (`kimi-k3.1-pro` / `zhipu/glm-5.4` / `zhipu/glm-5.3`).
+   - **Gateway Pool**: Kept lean at 3 slots (primary gateway family → distinct secondary gateway family → direct subscription safety net such as `gpt-6.3-astra`, `gpt-6.2-sol` `low`, `gemini-4-hydrogen-low`, or `claude-sonnet-5-5-medium`). Note that you can still expand any gateway role with extra provider prefixes (listed in Section 4.1) if a single upstream throttles frequently.
 
 ---
 
