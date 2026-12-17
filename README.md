@@ -178,6 +178,8 @@ python3 scripts/delegate.py codex gpt-6.2-sol task.md \
 
 ### 2. Role-Based `run_verified_pipeline`
 
+For a complete example, run the [cross-vendor review demo](examples/cross-vendor-review-demo.md).
+
 Pass roles instead of hardcoding models:
 - `coder_role="backend_impl"` (picks from `routes.json`, automatically fails over cleanly on `429`)
 - `reviewer_role="code_review"` (automatically excludes the coder's vendor for blind review)
@@ -242,9 +244,22 @@ agent-conductor/
 ## Security Boundaries
 
 1. **Recursion Guard**: Child processes receive `AGENT_ROLE=worker` (plus `[ROLE: DELEGATED_WORKER]`); `delegate.py`, `consult_server.py`, and `orchestrator_server.py` refuse to launch if invoked by a worker.
-2. **Strict Read-Only Consultation**: `context_only` runs inside an isolated temp directory with Codex `shell_tool`/`web_search` disabled and Antigravity `--gemini-dir` permission denials + tool-event abort.
+2. **Text-Only Consultation**: `context_only` limits worker tools. Consultations use an isolated temporary directory, disable Codex `shell_tool` and `web_search`, and apply Antigravity permission denials and tool-event aborts.
 3. **Tamper-Proof Verification Gate**: Edits touching `--verify-trusted` paths are rejected; verification runs in a clean snapshot checkout with stripped credentials.
 4. **Clean Process & Junction Teardown**: Worker processes attach to Windows Job Objects (`KILL_ON_JOB_CLOSE`), and `--verify-link` verifies reparse-point identity before unlinking.
+
+### Data Flow and Local Storage
+
+| Workflow | Data sent to model providers |
+|---|---|
+| `consult`, `consult_antigravity`, `route_consult` | The supplied material goes to the selected backend. Role failover may send it to another backend. |
+| `dispatch_workspace`, `fork_parallel`, `steer_turn` | Task text or task-file contents, branch prompts, and steering instructions go to the relevant backend. Workspace workers may include files and command output they access within their permissions. Resumed or forked turns can carry prior context. |
+| `run_verified_pipeline`, `merge_and_verify` | The coder receives the task and can access the worktree. The independent reviewer receives the task string, diff statistics, patch excerpt, and verification records, which may include failure output. Optional conflict resolution sends patch excerpts to a workspace worker. Repair turns can receive verification or review feedback. |
+| `pack_context`, `run_dag` | `pack_context` reads the supplied root and returns a bundle to the MCP caller without calling a model. A DAG can pass that bundle or other node outputs into later model calls through templates. |
+
+By default, the MCP server writes a call ledger under `~/.agent-conductor/ledger/` with model, usage, session ID, and task summary. Retained workspace session bindings go under `~/.agent-conductor/sessions/`, and routing cooldowns go in `~/.agent-conductor/cooldowns.json`. DAG inputs, node results, and errors are stored in SQLite under `~/.agent-conductor/dags/` or at the supplied `db_path`. Managed worktrees and patch files can remain in the system temporary directory. Backend CLIs and model providers apply their own session history and retention policies.
+
+Before dispatching, check that the task, readable workspace files, patches, and test output can be shared with every configured provider or gateway that may receive them.
 
 ---
 

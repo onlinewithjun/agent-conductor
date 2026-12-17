@@ -178,6 +178,8 @@ python3 scripts/delegate.py codex gpt-6.2-sol task.md \
 
 ### 2. `run_verified_pipeline` 角色化研发闭环
 
+完整流程见[跨厂商审查演示](examples/cross-vendor-review-demo.md)。
+
 - `coder_role="backend_impl"`（按 `routes.json` 自动选型，遇 `429` 自动在干净隔离 worktree 换线重试）
 - `reviewer_role="code_review"`（自动排除编码者所属厂商，实现跨厂商盲审）
 - `verify_cmd=["python3", "-m", "unittest"]`, `verify_trusted=["tests"]`
@@ -241,9 +243,22 @@ agent-conductor/
 ## 安全边界
 
 1. **防递归派单**：所有子进程强制注入 `AGENT_ROLE=worker`（及首行 `[ROLE: DELEGATED_WORKER]`），`delegate.py`、`consult_server.py` 与 `orchestrator_server.py` 均在启动时拒绝被 worker 再次启动。
-2. **只读文本硬隔离**：`context_only` 会诊在 Antigravity 下使用独立 `--gemini-dir` 拒绝全部文件/命令/网络/MCP 权限并在收到工具事件时主动中断；在 Codex 下禁用 `shell_tool` 与 `web_search` 并实时拒绝非文本动作。
+2. **纯文本会诊**：`context_only` 限制 worker 的工具权限。会诊使用独立临时目录，禁用 Codex 的 `shell_tool` 和 `web_search`，并在 Antigravity 应用权限拒绝和工具事件中断。
 3. **测试门禁防篡改**：`--verify-trusted` 路径上的任何修改会被直接拒收，验收命令在独立快照 checkout 与剥离凭据的环境中运行。
 4. **进程树与联接清理**：Windows 下池子进程绑定 Job Object（`KILL_ON_JOB_CLOSE`），`--verify-link` 卸载前核验重解析点与目标身份，绝不误删源仓库文件。
+
+### 数据流与本地存储
+
+| 工作流 | 发送给模型供应商的数据 |
+|---|---|
+| `consult`、`consult_antigravity`、`route_consult` | 提供的材料会发送给选定后端。路由故障转移可能将同一份材料发给另一后端。 |
+| `dispatch_workspace`、`fork_parallel`、`steer_turn` | 任务文本或任务文件正文、分支提示词、进行中的指令会发给对应后端。工作区 worker 可能把权限范围内读取的文件和命令输出纳入上下文。恢复或分叉会话时可能沿用历史上下文。 |
+| `run_verified_pipeline`、`merge_and_verify` | 编码模型接收任务并可访问 worktree。独立审查模型会收到任务字符串、差异统计、补丁片段和验证记录，其中可能包含失败输出。可选的冲突解决会将补丁片段发给工作区 worker。修复轮次可能收到测试或审查反馈。 |
+| `pack_context`、`run_dag` | `pack_context` 读取指定根目录并将打包结果返回给 MCP 调用者，全程无需调用模型。DAG 可以通过模板把打包结果或其他节点输出传给后续模型。 |
+
+MCP 服务默认将模型、用量、会话 ID 和任务摘要写入 `~/.agent-conductor/ledger/`。保留的工作区会话绑定记录写入 `~/.agent-conductor/sessions/`，路由冷却状态写入 `~/.agent-conductor/cooldowns.json`。DAG 的输入、节点结果及错误保存在 `~/.agent-conductor/dags/` 下的 SQLite 文件或指定的 `db_path`。托管 worktree 和补丁文件可能留在系统临时目录。后端 CLI 和模型供应商各有自己的会话历史和数据保留策略。
+
+派发前，确认任务内容、工作区可读文件、补丁和测试输出都可分享给可能接收它们的模型供应商和网关。
 
 ---
 
